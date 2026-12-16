@@ -22,7 +22,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { VehicleCard } from "@/components/site/VehicleCard";
 import { Reveal } from "@/components/site/Reveal";
-import { VEHICLES, formatMiles, formatPrice, getVehicle, type Vehicle } from "@/data/vehicles";
+import { formatMiles, formatPrice, type Vehicle } from "@/data/vehicles";
+import { useCatalogue } from "@/lib/public-vehicles";
 import { getPublicVehicleRow } from "@/lib/public-vehicles.functions";
 import { mapRowToVehicle } from "@/lib/vehicle-map";
 import { VehicleGallery } from "@/components/site/VehicleGallery";
@@ -43,9 +44,6 @@ function WhatsAppIcon({ className }: { className?: string }) {
 
 export const Route = createFileRoute("/vehicle/$id")({
   loader: async ({ params }) => {
-    const staticVehicle = getVehicle(params.id);
-    if (staticVehicle) return { vehicle: staticVehicle };
-
     const result = await getPublicVehicleRow({ data: { id: params.id } });
     if (!result) throw notFound();
 
@@ -111,9 +109,11 @@ const [callback, setCallback] = useState({
   const financed = Math.max(vehicle.price - depositValue, 0);
   const monthly = Math.round((financed * (1 + 0.069 * (termValue / 12))) / termValue);
 
-  const related = VEHICLES.filter(
-    (v) => v.id !== vehicle.id && (v.make === vehicle.make || v.bodyType === vehicle.bodyType),
-  ).slice(0, 4);
+ const catalogue = useCatalogue();
+
+const related = catalogue.filter(
+  (v) => v.id !== vehicle.id && (v.make === vehicle.make || v.bodyType === vehicle.bodyType),
+).slice(0, 4);
 
   const specs = [
     ...(vehicle.vehicle_code
