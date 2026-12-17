@@ -38,17 +38,10 @@ import {
 
 
 import {
-  BODY_TYPES,
-  MAKES,
-  MODELS,
   formatPrice,
 } from "@/data/vehicles";
 import { useCatalogue, useFeaturedVehicles, useLatestVehicles } from "@/lib/public-vehicles";
 import { field, listField, numberSetting, usePageSections, usePublishedTestimonials } from "@/lib/site-content";
-import heroCar from "@/assets/hero-car.jpg";
-import heroSlide2 from "@/assets/hero-slide-2.jpg";
-import heroSlide3 from "@/assets/hero-slide-3.jpg";
-import heroSlide4 from "@/assets/hero-slide-4.jpg";
 import showroom from "@/assets/showroom.jpg";
 
 export const Route = createFileRoute("/")({
@@ -58,12 +51,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Browse 100+ hand-selected luxury cars at J1 Auto Trade. Finance from 6.9% APR, 12-month warranty, part exchange and nationwide delivery.",
+          "Browse our current selection of cars at J1 Auto Trade. Finance from 6.9% APR, 12-month warranty, part exchange and nationwide delivery.",
       },
       { property: "og:title", content: "J1 Auto Trade | Luxury & Performance Cars" },
       {
         property: "og:description",
-        content: "100+ hand-selected luxury cars, in-house finance and nationwide delivery.",
+        content: "our current selection of cars, in-house finance and nationwide delivery.",
       },
     ],
   }),
@@ -74,7 +67,7 @@ const WHY = [
   { icon: Banknote, title: "Finance Available", copy: "Rates from 6.9% APR with decisions in under 60 seconds." },
   { icon: ShieldCheck, title: "12-Month Warranty", copy: "Comprehensive cover included on every vehicle we sell." },
   { icon: Wrench, title: "165-Point Inspection", copy: "Every car is inspected and prepared by our own technicians." },
-  { icon: Car, title: "100+ Cars in Stock", copy: "One of the largest independent luxury collections in the North." },
+  { icon: Car, title: "Explore Our Stock", copy: "Browse our current selection of vehicles." },
   { icon: Truck, title: "Nationwide Delivery", copy: "Delivered to your door, fully valeted, within 72 hours." },
   { icon: BadgeCheck, title: "Trusted Dealer", copy: "4.9/5 from over 2,400 verified customer reviews." },
 ];
@@ -86,12 +79,6 @@ const REVIEWS = [
   { name: "Sophie Lang", role: "Tesla Model Y", stars: 5, text: "The photos don't do the prep work justice. It arrived immaculate, fully charged and with a full history pack." },
 ];
 
-const HERO_SLIDES = [
-  { src: heroCar, alt: "Black luxury coupe in a dark showroom" },
-  { src: heroSlide2, alt: "Silver Mercedes-Benz S-Class in a luxury showroom" },
-  { src: heroSlide3, alt: "Matte black Range Rover Sport in a premium dealership" },
-  { src: heroSlide4, alt: "Blue BMW M4 Competition in a modern showroom" },
-];
 
 function Home() {
   const navigate = useNavigate();
@@ -135,29 +122,39 @@ function Home() {
   const [body, setBody] = useState("any");
   const [currentSlide, setCurrentSlide] = useState(0);
 
-  const models = make !== "any" ? (MODELS[make] ?? []) : [];
+  const unique = (values: string[]) => [...new Set(values.filter((v) => v && v.trim() && v !== "—" && v !== "any"))].sort((a, b) => a.localeCompare(b));
+  const makes = unique(catalogue.map((v) => v.make));
+  const models = make !== "any" ? unique(catalogue.filter((v) => v.make === make).map((v) => v.model)) : [];
+  const bodies = unique(catalogue.map((v) => v.bodyType));
+  const fuels = unique(catalogue.map((v) => v.fuel));
+  const transmissions = unique(catalogue.map((v) => v.transmission));
+  const stockCount = catalogue.filter((v) => v.status === "Available").length;
+  const heroSlides = catalogue.filter((v) => v.status === "Available" && v.image && !v.image.startsWith("data:")).slice(0, 4).map((v) => ({ src: v.image, alt: `${v.year} ${v.make} ${v.model}`, id: v.id }));
+  const slideCount = heroSlides.length;
+  const activeSlide = slideCount ? currentSlide % slideCount : 0;
 
   useEffect(() => {
+    if (slideCount < 2) return;
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+      setCurrentSlide((prev) => (prev + 1) % slideCount);
     }, numberSetting(hero, "autoplay_seconds", 5) * 1000);
     return () => clearInterval(timer);
-  }, [hero]);
+  }, [hero, slideCount]);
 
   return (
     <>
       {/* HERO */}
       <section className="relative min-h-[100svh] overflow-hidden max-lg:flex max-lg:min-h-0 max-lg:flex-col max-lg:bg-[#070707] max-sm:block max-sm:bg-[#070707]">
         <div className="absolute inset-0 bg-black max-lg:relative max-lg:inset-auto max-lg:h-[58svh] max-lg:w-full max-lg:flex-shrink-0 max-sm:absolute max-sm:inset-0 max-sm:h-full max-sm:w-full">
-          {HERO_SLIDES.map((slide, idx) => (
+          {heroSlides.map((slide, idx) => (
             <img
-              key={slide.alt}
+              key={slide.id}
               src={slide.src}
               alt={slide.alt}
               width={1920}
               height={1088}
               className={`hero-slide absolute inset-0 h-full w-full object-contain object-center transition-all duration-1000 ease-out ${
-                idx === currentSlide ? "opacity-100 scale-100" : "opacity-0 scale-105"
+                idx === activeSlide ? "opacity-100 scale-100" : "opacity-0 scale-105"
               }`}
             />
           ))}
@@ -196,7 +193,7 @@ function Home() {
             </div>
 
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-ink-foreground/85">
-              {listField(hero, ["100+ Vehicles", "Quality Checked", "Finance Available", "Trusted Dealer"]).map(
+              {listField(hero, ["Quality Checked", "Finance Available", "Trusted Dealer"]).map((t) => /\d[\d,]*\s*\+?\s*(vehicles|cars)/i.test(t) ? `${stockCount} Vehicles Available` : t).map(
                 (t) => (
                   <li key={t} className="flex items-center gap-2">
                     <BadgeCheck className="h-4 w-4 text-accent" />
@@ -214,13 +211,13 @@ function Home() {
               Search our stock
             </p>
             <div className="grid gap-4 lg:grid-cols-9">
-              <SearchSelect label="Make" value={make} onChange={(v) => { setMake(v); setModel("any"); }} options={["any", ...MAKES]} />
+              <SearchSelect label="Make" value={make} onChange={(v) => { setMake(v); setModel("any"); }} options={["any", ...makes]} />
               <SearchSelect label="Model" value={model} onChange={setModel} options={["any", ...models]} />
               <SearchSelect label="Max Price" value={price} onChange={setPrice} options={["any", "20000", "35000", "50000", "80000", "150000"]} format={(v) => (v === "any" ? "Any price" : formatPrice(Number(v)))} />
-              <SearchSelect label="Body Type" value={body} onChange={setBody} options={["any", ...BODY_TYPES]} />
+              <SearchSelect label="Body Type" value={body} onChange={setBody} options={["any", ...bodies]} />
               <SearchSelect label="Min Year" value={year} onChange={setYear} options={["any", "2019", "2021", "2023", "2024"]} />
-              <SearchSelect label="Transmission" value={transmission} onChange={setTransmission} options={["any", "Automatic", "Manual"]} />
-              <SearchSelect label="Fuel" value={fuel} onChange={setFuel} options={["any", "Petrol", "Diesel", "Hybrid", "Electric"]} />
+              <SearchSelect label="Transmission" value={transmission} onChange={setTransmission} options={["any", ...transmissions]} />
+              <SearchSelect label="Fuel" value={fuel} onChange={setFuel} options={["any", ...fuels]} />
               <div className="flex items-end lg:col-span-2">
                 <Button
                   variant="accent"
@@ -250,7 +247,7 @@ function Home() {
           {/* Floating stats */}
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { value: <Counter to={108} suffix="+" />, label: "Cars in stock" },
+              { value: stockCount, label: "Cars in stock" },
               { value: <Counter to={10000} suffix="+" />, label: "Happy customers" },
               { value: "6.9%", label: "Finance from APR" },
               { value: "4.9/5", label: "Trusted dealer rating" },
@@ -264,15 +261,15 @@ function Home() {
         </div>
 
         {/* Slider controls */}
-        <div className="absolute bottom-8 left-0 right-0 z-10 max-lg:hidden">
+        {slideCount > 1 && <div className="absolute bottom-8 left-0 right-0 z-10 max-lg:hidden">
           <div className="shell flex items-center justify-between">
             <div className="flex gap-2">
-              {HERO_SLIDES.map((_, idx) => (
+              {heroSlides.map((_, idx) => (
                 <button
                   key={idx}
                   onClick={() => setCurrentSlide(idx)}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
-                    idx === currentSlide ? "w-8 bg-accent" : "w-1.5 bg-white/40 hover:bg-white/70"
+                    idx === activeSlide ? "w-8 bg-accent" : "w-1.5 bg-white/40 hover:bg-white/70"
                   }`}
                   aria-label={`Go to slide ${idx + 1}`}
                 />
@@ -280,14 +277,14 @@ function Home() {
             </div>
             <div className="flex gap-2">
               <button
-                onClick={() => setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+                onClick={() => setCurrentSlide((prev) => (prev - 1 + slideCount) % slideCount)}
                 className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/30 text-white backdrop-blur-md transition-all hover:bg-accent hover:border-accent"
                 aria-label="Previous slide"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
               <button
-                onClick={() => setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
+                onClick={() => setCurrentSlide((prev) => (prev + 1) % slideCount)}
                 className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/30 text-white backdrop-blur-md transition-all hover:bg-accent hover:border-accent"
                 aria-label="Next slide"
               >
@@ -295,7 +292,7 @@ function Home() {
               </button>
             </div>
           </div>
-        </div>
+        </div>}
       </section>
 
       {/* FEATURED */}
@@ -336,7 +333,7 @@ function Home() {
             </p>
           </Reveal>
           <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {MAKES.map((m, i) => (
+            {makes.map((m, i) => (
               <Reveal key={m} delay={i * 40}>
                 <Link
                   to="/stocklist"
