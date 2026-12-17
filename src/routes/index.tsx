@@ -42,6 +42,10 @@ import {
 } from "@/data/vehicles";
 import { useCatalogue, useFeaturedVehicles, useLatestVehicles } from "@/lib/public-vehicles";
 import { field, listField, numberSetting, usePageSections, usePublishedTestimonials } from "@/lib/site-content";
+import heroCar from "@/assets/hero-car.jpg";
+import heroSlide2 from "@/assets/hero-slide-2.jpg";
+import heroSlide3 from "@/assets/hero-slide-3.jpg";
+import heroSlide4 from "@/assets/hero-slide-4.jpg";
 import showroom from "@/assets/showroom.jpg";
 
 export const Route = createFileRoute("/")({
@@ -79,6 +83,13 @@ const REVIEWS = [
   { name: "Sophie Lang", role: "Tesla Model Y", stars: 5, text: "The photos don't do the prep work justice. It arrived immaculate, fully charged and with a full history pack." },
 ];
 
+
+const HERO_SLIDES = [
+  { src: heroCar, alt: "Black luxury coupe in a dark showroom" },
+  { src: heroSlide2, alt: "Silver Mercedes-Benz S-Class in a luxury showroom" },
+  { src: heroSlide3, alt: "Matte black Range Rover Sport in a premium dealership" },
+  { src: heroSlide4, alt: "Blue BMW M4 Competition in a modern showroom" },
+];
 
 function Home() {
   const navigate = useNavigate();
@@ -129,32 +140,28 @@ function Home() {
   const fuels = unique(catalogue.map((v) => v.fuel));
   const transmissions = unique(catalogue.map((v) => v.transmission));
   const stockCount = catalogue.filter((v) => v.status === "Available").length;
-  const heroSlides = catalogue.filter((v) => v.status === "Available" && v.image && !v.image.startsWith("data:")).slice(0, 4).map((v) => ({ src: v.image, alt: `${v.year} ${v.make} ${v.model}`, id: v.id }));
-  const slideCount = heroSlides.length;
-  const activeSlide = slideCount ? currentSlide % slideCount : 0;
 
   useEffect(() => {
-    if (slideCount < 2) return;
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % slideCount);
+      setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
     }, numberSetting(hero, "autoplay_seconds", 5) * 1000);
     return () => clearInterval(timer);
-  }, [hero, slideCount]);
+  }, [hero]);
 
   return (
     <>
       {/* HERO */}
       <section className="relative min-h-[100svh] overflow-hidden max-lg:flex max-lg:min-h-0 max-lg:flex-col max-lg:bg-[#070707] max-sm:block max-sm:bg-[#070707]">
         <div className="absolute inset-0 bg-black max-lg:relative max-lg:inset-auto max-lg:h-[58svh] max-lg:w-full max-lg:flex-shrink-0 max-sm:absolute max-sm:inset-0 max-sm:h-full max-sm:w-full">
-          {heroSlides.map((slide, idx) => (
+          {HERO_SLIDES.map((slide, idx) => (
             <img
-              key={slide.id}
+              key={slide.alt}
               src={slide.src}
               alt={slide.alt}
               width={1920}
               height={1088}
               className={`hero-slide absolute inset-0 h-full w-full object-contain object-center transition-all duration-1000 ease-out ${
-                idx === activeSlide ? "opacity-100 scale-100" : "opacity-0 scale-105"
+                idx === currentSlide ? "opacity-100 scale-100" : "opacity-0 scale-105"
               }`}
             />
           ))}
@@ -261,15 +268,15 @@ function Home() {
         </div>
 
         {/* Slider controls */}
-        {slideCount > 1 && <div className="absolute bottom-8 left-0 right-0 z-10 max-lg:hidden">
+        <div className="absolute bottom-8 left-0 right-0 z-10 max-lg:hidden">
           <div className="shell flex items-center justify-between">
             <div className="flex gap-2">
-              {heroSlides.map((_, idx) => (
+              {HERO_SLIDES.map((_, idx) => (
                 <button
                   key={idx}
                   onClick={() => setCurrentSlide(idx)}
                   className={`h-1.5 rounded-full transition-all duration-300 ${
-                    idx === activeSlide ? "w-8 bg-accent" : "w-1.5 bg-white/40 hover:bg-white/70"
+                    idx === currentSlide ? "w-8 bg-accent" : "w-1.5 bg-white/40 hover:bg-white/70"
                   }`}
                   aria-label={`Go to slide ${idx + 1}`}
                 />
@@ -277,14 +284,14 @@ function Home() {
             </div>
             <div className="flex gap-2">
               <button
-                onClick={() => setCurrentSlide((prev) => (prev - 1 + slideCount) % slideCount)}
+                onClick={() => setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
                 className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/30 text-white backdrop-blur-md transition-all hover:bg-accent hover:border-accent"
                 aria-label="Previous slide"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
               <button
-                onClick={() => setCurrentSlide((prev) => (prev + 1) % slideCount)}
+                onClick={() => setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
                 className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-black/30 text-white backdrop-blur-md transition-all hover:bg-accent hover:border-accent"
                 aria-label="Next slide"
               >
@@ -292,7 +299,7 @@ function Home() {
               </button>
             </div>
           </div>
-        </div>}
+        </div>
       </section>
 
       {/* FEATURED */}
