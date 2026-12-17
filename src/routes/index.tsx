@@ -40,11 +40,10 @@ import {
 import {
   BODY_TYPES,
   MAKES,
-  VEHICLES,
   MODELS,
   formatPrice,
 } from "@/data/vehicles";
-import { useFeaturedVehicles, useLatestVehicles } from "@/lib/public-vehicles";
+import { useCatalogue, useFeaturedVehicles, useLatestVehicles } from "@/lib/public-vehicles";
 import { field, listField, numberSetting, usePageSections, usePublishedTestimonials } from "@/lib/site-content";
 import heroCar from "@/assets/hero-car.jpg";
 import heroSlide2 from "@/assets/hero-slide-2.jpg";
@@ -100,6 +99,7 @@ function Home() {
   // CMS content (each field falls back to the original copy).
   const sections = usePageSections("home");
   const { data: featuredVehicles } = useFeaturedVehicles(6);
+  const catalogue = useCatalogue();
   const hero = sections["hero"];
   const featuredS = sections["featured"];
   const makesS = sections["makes"];
@@ -348,7 +348,7 @@ function Home() {
                     {m === "Mercedes" ? "Mercedes-Benz" : m}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {VEHICLES.filter((v) => v.make === m).length} vehicles
+                    {catalogue.filter((v) => v.make === m).length} vehicles
                   </span>
                   <span className="mt-1 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-accent opacity-0 transition-opacity duration-500 group-hover:opacity-100">
                     View stock <ArrowRight className="h-3 w-3" />
