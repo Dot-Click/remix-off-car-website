@@ -1,21 +1,22 @@
+
 import type { Tables } from "@/integrations/supabase/types";
 import type { Vehicle } from "@/data/vehicles";
-import fallbackImage from "@/assets/car-sedan.jpg";
 
 export type VehicleRow = Tables<"vehicles">;
 
-/**
- * Map a public.vehicles row (plus already-resolved image URLs) into the shape
- * the existing public VehicleCard / detail page components expect.
- */
+const noImage = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><rect width="1200" height="800" fill="#eeeeee"/><text x="600" y="400" text-anchor="middle" dominant-baseline="middle" font-family="Arial,sans-serif" font-size="36" fill="#777777">Image coming soon</text></svg>'
+)}`;
+
 export function mapRowToVehicle(
   row: VehicleRow,
   image: string | null,
   gallery: string[] = [],
 ): Vehicle {
   const price = Number(row.price ?? 0);
-  const main = image ?? fallbackImage;
-  const extra = gallery.filter((g) => g && g !== main);
+  const validGallery = gallery.filter((g) => g && g.trim());
+  const main = image?.trim() || validGallery[0] || noImage;
+  const extra = validGallery.filter((g) => g !== main);
 
   return {
     id: row.id,
@@ -34,7 +35,7 @@ export function mapRowToVehicle(
     driveType: "AWD",
     engine: row.engine ?? "\u2014",
     camera: row.camera ?? null,
-automaticClimateControl: row.automatic_climate_control ?? null,
+    automaticClimateControl: row.automatic_climate_control ?? null,
     doors: 5,
     vin: "\u2014",
     registration: "\u2014",
@@ -44,12 +45,12 @@ automaticClimateControl: row.automatic_climate_control ?? null,
     gallery: [main, ...extra],
     features: [],
     vehicleHistory: (row.vehicle_history ?? []).filter(
-  (item) => item.trim().length > 0
-),
+      (item) => item.trim().length > 0
+    ),
     description: row.description ?? "",
     warrantyInfo: row.warranty_info ?? null,
-deliveryInfo: row.delivery_info ?? null,
-partExchangeInfo: row.part_exchange_info ?? null,
+    deliveryInfo: row.delivery_info ?? null,
+    partExchangeInfo: row.part_exchange_info ?? null,
     onlinePurchase: false,
     ...(row.interior_color ? { interiorColour: row.interior_color } : {}),
     addedDaysAgo: Math.max(
