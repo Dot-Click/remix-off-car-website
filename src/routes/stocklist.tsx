@@ -14,16 +14,7 @@ import {
 import { PageHero } from "@/components/site/PageHero";
 import { VehicleCard } from "@/components/site/VehicleCard";
 import { Reveal } from "@/components/site/Reveal";
-import {
-  BODY_TYPES,
-  COLOURS,
-  DRIVE_TYPES,
-  FUELS,
-  MAKES,
-  MODELS,
-  TRANSMISSIONS,
-  formatPrice,
-} from "@/data/vehicles";
+import { formatPrice } from "@/data/vehicles";
 import { useCatalogue } from "@/lib/public-vehicles";
 
 export type StockSearch = {
@@ -71,10 +62,10 @@ export const Route = createFileRoute("/stocklist")({
       {
         name: "description",
         content:
-          "Search 100+ luxury and performance cars in stock. Filter by make, model, price, mileage, fuel and body type.",
+          "Explore our current vehicle inventory. Filter by make, model, price, mileage, fuel and body type.",
       },
       { property: "og:title", content: "Used Luxury Cars in Stock | J1 Auto Trade" },
-      { property: "og:description", content: "Search 100+ luxury and performance cars in stock." },
+      { property: "og:description", content: "Explore our current vehicle inventory." },
     ],
   }),
   component: Stocklist,
@@ -107,6 +98,22 @@ function Stocklist() {
 
   const catalogue = useCatalogue();
 
+  const filterOptions = useMemo(() => {
+    const unique = (values: (string | null | undefined)[]) =>
+      [...new Set(values.filter((v): v is string =>
+        typeof v === "string" && v.trim() !== "" && v !== "—" && v !== "-"
+      ))].sort((a, b) => a.localeCompare(b));
+
+    return {
+      makes: unique(catalogue.map((v) => v.make)),
+      models: unique(catalogue.filter((v) => !search.make || v.make === search.make).map((v) => v.model)),
+      fuels: unique(catalogue.map((v) => v.fuel)),
+      transmissions: unique(catalogue.map((v) => v.transmission)),
+      colours: unique(catalogue.map((v) => v.colour)),
+      bodies: unique(catalogue.map((v) => v.bodyType)),
+    };
+  }, [catalogue, search.make]);
+
   const filtered = useMemo(() => {
     const list = catalogue.filter((v) => {
       if (search.make && v.make !== search.make) return false;
@@ -118,7 +125,6 @@ function Stocklist() {
       if (search.fuel && v.fuel !== search.fuel) return false;
       if (search.body && v.bodyType !== search.body) return false;
       if (search.colour && v.colour !== search.colour) return false;
-      if (search.drive && v.driveType !== search.drive) return false;
       return true;
     });
 
@@ -148,7 +154,6 @@ function Stocklist() {
       ["fuel", search.fuel],
       ["transmission", search.transmission],
       ["colour", search.colour],
-      ["drive", search.drive],
       ["maxPrice", search.maxPrice ? `Under ${formatPrice(search.maxPrice)}` : ""],
       ["minYear", search.minYear ? `${search.minYear}+` : ""],
       ["maxMileage", search.maxMileage ? `Under ${search.maxMileage.toLocaleString()} mi` : ""],
@@ -188,12 +193,12 @@ function Stocklist() {
               </div>
 
               <div className="mt-6 grid gap-4">
-                <Filter label="Make" value={search.make} onChange={(v) => set({ make: v, model: "" })} options={[...MAKES]} />
+                <Filter label="Make" value={search.make} onChange={(v) => set({ make: v, model: "" })} options={filterOptions.makes} />
                 <Filter
                   label="Model"
                   value={search.model}
                   onChange={(v) => set({ model: v })}
-                  options={search.make ? (MODELS[search.make] ?? []) : []}
+                  options={filterOptions.models}
                   disabled={!search.make}
                 />
                 <Filter
@@ -216,11 +221,10 @@ function Stocklist() {
                   options={["10000", "25000", "50000", "75000"]}
                   format={(v) => `Under ${Number(v).toLocaleString()} mi`}
                 />
-                <Filter label="Fuel" value={search.fuel} onChange={(v) => set({ fuel: v })} options={[...FUELS]} />
-                <Filter label="Transmission" value={search.transmission} onChange={(v) => set({ transmission: v })} options={[...TRANSMISSIONS]} />
-                <Filter label="Colour" value={search.colour} onChange={(v) => set({ colour: v })} options={COLOURS} />
-                <Filter label="Body Type" value={search.body} onChange={(v) => set({ body: v })} options={BODY_TYPES} />
-                <Filter label="Drive Type" value={search.drive} onChange={(v) => set({ drive: v })} options={[...DRIVE_TYPES]} />
+                <Filter label="Fuel" value={search.fuel} onChange={(v) => set({ fuel: v })} options={filterOptions.fuels} />
+                <Filter label="Transmission" value={search.transmission} onChange={(v) => set({ transmission: v })} options={filterOptions.transmissions} />
+                <Filter label="Colour" value={search.colour} onChange={(v) => set({ colour: v })} options={filterOptions.colours} />
+                <Filter label="Body Type" value={search.body} onChange={(v) => set({ body: v })} options={filterOptions.bodies} />
               </div>
             </div>
           </aside>
@@ -252,7 +256,7 @@ function Stocklist() {
                     key={key}
                     type="button"
                     onClick={() =>
-                      set({ [key]: typeof EMPTY[key] === "number" ? 0 : "" } as Partial<StockSearch>)
+                      set(key === "make" ? { make: "", model: "" } : { [key]: typeof EMPTY[key] === "number" ? 0 : "" } as Partial<StockSearch>)
                     }
                     className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1.5 text-xs font-medium transition-colors hover:border-accent hover:text-accent"
                   >
@@ -332,6 +336,7 @@ function Filter({
   format?: (v: string) => string;
   disabled?: boolean;
 }) {
+  const choices = value && !options.includes(value) ? [value, ...options] : options;
   return (
     <div>
       <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
@@ -343,7 +348,7 @@ function Filter({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="any">Any {label.toLowerCase()}</SelectItem>
-          {options.map((o) => (
+          {choices.map((o) => (
             <SelectItem key={o} value={o}>
               {format ? format(o) : o}
             </SelectItem>
