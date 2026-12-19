@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 
 export const VEHICLE_BUCKET = "vehicle-images";
-
+export const VIDEO_BUCKET = "vehicle-videos";
 export type AdminVehicle = Tables<"vehicles">;
 export type VehicleInput = TablesInsert<"vehicles">;
 
@@ -53,6 +53,47 @@ export async function uploadVehicleImage(file: File): Promise<string> {
 export async function removeVehicleImage(path: string) {
   if (!path || path.startsWith("http")) return;
   await supabase.storage.from(VEHICLE_BUCKET).remove([path]);
+}
+export async function uploadVehicleVideo(
+  file: File
+): Promise<string> {
+  const allowedTypes = [
+    "video/mp4",
+    "video/webm",
+    "video/quicktime",
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error("Only MP4, WebM and MOV videos are allowed");
+  }
+
+  if (file.size > 50 * 1024 * 1024) {
+    throw new Error("Video must be smaller than 50 MB");
+  }
+
+  const ext = file.type === "video/mp4"
+    ? "mp4"
+    : file.type === "video/webm"
+      ? "webm"
+      : "mov";
+
+  const path = `vehicles/${crypto.randomUUID()}.${ext}`;
+
+  const { error } = await supabase.storage
+    .from(VIDEO_BUCKET)
+    .upload(path, file, {
+      cacheControl: "3600",
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (error) throw error;
+
+  const { data } = supabase.storage
+    .from(VIDEO_BUCKET)
+    .getPublicUrl(path);
+
+  return data.publicUrl;
 }
 
 export async function listVehicles(): Promise<AdminVehicle[]> {
