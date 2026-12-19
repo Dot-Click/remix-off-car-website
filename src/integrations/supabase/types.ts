@@ -488,6 +488,7 @@ part_exchange_info: string | null
           id: string
           interior_color: string | null
           main_image: string | null
+          video_url: string | null
           make: string
           mileage: number
           model: string
@@ -517,6 +518,7 @@ part_exchange_info?: string | null
           id?: string
           interior_color?: string | null
           main_image?: string | null
+          video_url?: string | null
           make: string
           mileage?: number
           model: string
@@ -545,6 +547,7 @@ part_exchange_info?: string | null
           id?: string
           interior_color?: string | null
           main_image?: string | null
+          video_url?: string | null
           make?: string
           mileage?: number
           model?: string
