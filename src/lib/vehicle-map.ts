@@ -43,6 +43,7 @@ export function mapRowToVehicle(
     featured: row.featured,
     image: main,
     gallery: [main, ...extra],
+    videoUrl: row.video_url ?? undefined,
     features: [],
     vehicleHistory: (row.vehicle_history ?? []).filter(
       (item) => item.trim().length > 0
