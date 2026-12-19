@@ -24,6 +24,7 @@ import {
   removeVehicleImage,
   updateVehicle,
   uploadVehicleImage,
+  uploadVehicleVideo,
   type AdminVehicle,
 } from "@/lib/vehicle-admin";
 
@@ -49,6 +50,7 @@ part_exchange_info: string;
   featured: boolean;
   status: (typeof VEHICLE_STATUSES)[number];
   main_image: string | null;
+  video_url: string | null;
   gallery_images: string[];
   vehicle_history: string[];
 };
@@ -75,6 +77,7 @@ part_exchange_info: "",
   featured: false,
   status: "Available",
   main_image: null,
+  video_url: null,
   gallery_images: [],
   vehicle_history: [],
 };
@@ -102,6 +105,7 @@ part_exchange_info: v.part_exchange_info ?? "",
     featured: v.featured,
     status: v.status,
     main_image: v.main_image,
+    video_url: v.video_url ?? null,
     gallery_images: v.gallery_images ?? [],
     vehicle_history: v.vehicle_history ?? [],
   };
@@ -111,13 +115,27 @@ export function VehicleForm({ vehicle }: { vehicle?: AdminVehicle }) {
   const navigate = useNavigate();
   const [form, setForm] = useState<FormState>(vehicle ? toState(vehicle) : emptyState);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState<"main" | "gallery" | null>(null);
+  const [uploading, setUploading] = useState<"main" | "gallery" | "video" | null>(null);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
+  const onVideoUpload = async (file: File | undefined) => {
+    if (!file || uploading || saving) return;
+    setUploading("video");
+    try {
+      const url = await uploadVehicleVideo(file);
+      set("video_url", url);
+      toast.success("Video uploaded. Save the vehicle to publish the change.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Video upload failed");
+    } finally {
+      setUploading(null);
+    }
+  };
+
   const onMainUpload = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file || uploading || saving) return;
     setUploading("main");
     try {
       const path = await uploadVehicleImage(file);
@@ -132,7 +150,7 @@ export function VehicleForm({ vehicle }: { vehicle?: AdminVehicle }) {
   };
 
   const onGalleryUpload = async (files: FileList | null) => {
-    if (!files?.length) return;
+    if (!files?.length || uploading || saving) return;
     setUploading("gallery");
     try {
       const paths = await Promise.all(Array.from(files).map((f) => uploadVehicleImage(f)));
@@ -155,6 +173,7 @@ export function VehicleForm({ vehicle }: { vehicle?: AdminVehicle }) {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploading || saving) return;
     setSaving(true);
     const payload = {
       vehicle_code: form.vehicle_code.trim() || null,
@@ -178,6 +197,7 @@ part_exchange_info: form.part_exchange_info.trim() || null,
       featured: form.featured,
       status: form.status,
       main_image: form.main_image,
+      video_url: form.video_url,
       gallery_images: form.gallery_images,
     vehicle_history: form.vehicle_history,
     };
@@ -445,6 +465,22 @@ part_exchange_info: form.part_exchange_info.trim() || null,
               />
             </label>
           </div>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-border bg-card p-6 shadow-soft sm:p-8">
+        <h2 className="font-display text-xl font-semibold">Vehicle Video</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Optional walkaround video. MP4 recommended, WebM or MOV accepted. Maximum 50 MB.</p>
+        {form.video_url && (
+          <video src={form.video_url} controls playsInline preload="metadata" className="mt-4 w-full max-w-xl rounded-xl bg-black" />
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm">
+            {uploading === "video" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            {uploading === "video" ? "Uploading..." : form.video_url ? "Replace video" : "Upload video"}
+            <input type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden" disabled={saving || uploading !== null} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void onVideoUpload(file); }} />
+          </label>
+          {form.video_url && <Button type="button" variant="outline" disabled={saving || uploading !== null} onClick={() => set("video_url", null)}><Trash2 className="h-4 w-4" /> Remove video</Button>}
         </div>
       </div>
 
